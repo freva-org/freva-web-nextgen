@@ -603,19 +603,19 @@ jobs:
             echo "::warning::STAC Browser's pinned lockfile has high or critical advisories; see the job summary."
           fi
 
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         if: matrix.id == 'dependency-review' && github.event_name == 'pull_request'
         with:
           fail-on-severity: high
 
       # Dependabot's runs get a read-only token, so the upload would fail and block the release.
-      - uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         if: matrix.id == 'codeql' && github.actor != 'dependabot[bot]'
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
-      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         if: matrix.id == 'codeql' && github.actor != 'dependabot[bot]'
         with:
           category: "/language:${{ matrix.language }}"
