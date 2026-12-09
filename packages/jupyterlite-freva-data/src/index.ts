@@ -9,7 +9,7 @@ import { PageConfig, URLExt } from "@jupyterlab/coreutils";
 import { ILauncher } from "@jupyterlab/launcher";
 import { INotebookTracker } from "@jupyterlab/notebook";
 import { ISettingRegistry } from "@jupyterlab/settingregistry";
-import { LabIcon } from "@jupyterlab/ui-components";
+import { LabIcon, ToolbarButton } from "@jupyterlab/ui-components";
 import type { DatasetTreeNode } from "@freva-org/dataset-tree";
 
 import {
@@ -35,7 +35,10 @@ import {
 import { inspectorWidget } from "./inspector.js";
 import {
   DATA_PANEL_READY_MESSAGE,
+  actionFromMessage,
+  actionRequest,
   datasetFromMessage,
+  datasetLink,
   datasetRequest,
   exampleFromMessage,
   exampleRequest,
@@ -43,6 +46,7 @@ import {
   panelRequest,
   withoutDatasetRequest,
   withoutExampleRequest,
+  type DatasetAction,
 } from "./open-request.js";
 import { FileCreator, isNotFound } from "./new-file.js";
 import { widenLeftAreaWhenReady } from "./layout.js";
@@ -347,6 +351,20 @@ const plugin: JupyterFrontEndPlugin<void> = {
       const url = node ? urlOf(node) : null;
       if (!node || !url) return;
       const widget = inspectorWidget(url, displayName(node), auth, settings.gridlook, globe);
+      // A link that opens this tab again: the dataset's id and this view, on this page.
+      const link = datasetLink(window.location.href, node.id, globe ? "globe" : "inspect");
+      widget.toolbar.addItem(
+        "copy-link",
+        new ToolbarButton({
+          icon: linkIcon,
+          label: "Copy link",
+          tooltip: "Copy a link that opens this view of the dataset",
+          onClick: () => {
+            Clipboard.copyToSystem(link);
+            Notification.info("Link copied", { autoClose: 3000 });
+          },
+        }),
+      );
       app.shell.add(widget, "main");
       app.shell.activateById(widget.id);
       try {
@@ -605,7 +623,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     }
 
-    const openRequested = async (id: string) => {
+    /** The command a dataset request runs, by its action. */
+    const requestCommands: Record<DatasetAction, string> = {
+      notebook: CommandIds.openInNotebook,
+      inspect: CommandIds.inspect,
+      globe: CommandIds.globe,
+    };
+    const openRequested = async (id: string, action: DatasetAction = "notebook") => {
       const node = await panel.find(id);
       if (!isData(node)) {
         Notification.warning("That dataset is not in this notebook's data panel.", {
@@ -615,7 +639,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
       await showPanel();
       panel.select(node);
-      await commands.execute(CommandIds.openInNotebook, { nodeId: node.id });
+      if (action === "globe" && !settings.gridlook) {
+        Notification.info("The 3D viewer is not enabled on this site: opening Inspect instead.", {
+          autoClose: 8000,
+        });
+        action = "inspect";
+      }
+      await commands.execute(requestCommands[action], { nodeId: node.id });
     };
     const showPanel = () =>
       app.restored.then(() => {
@@ -634,6 +664,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         await commands.execute(CommandIds.openExample, { path, title: seed.title ?? path });
       });
     const requested = datasetRequest(window.location.href);
+    const requestedAction = actionRequest(window.location.href);
     const exampleRequested = exampleRequest(window.location.href);
     const panelRequested = panelRequest(window.location.href);
     if (requested) {
@@ -650,7 +681,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         withoutExampleRequest(window.location.href),
       );
     }
-    if (requested) void openRequested(requested);
+    if (requested) void openRequested(requested, requestedAction);
     else if (panelRequested) void showPanel();
     if (exampleRequested) void openExampleRequested(exampleRequested);
     if (window.parent !== window) {
@@ -658,7 +689,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         if (event.source !== window.parent || event.origin !== window.location.origin) return;
         const id = datasetFromMessage(event.data);
         const example = exampleFromMessage(event.data);
-        if (id) void openRequested(id);
+        if (id) void openRequested(id, actionFromMessage(event.data));
         else if (example) void openExampleRequested(example);
         else if (panelFromMessage(event.data)) void showPanel();
       });

@@ -7,6 +7,13 @@ export const SHOW_PANEL_MESSAGE = "freva-data:show-panel";
 export const PANEL_PARAM = "panel";
 export const DATASET_PARAM = "dataset";
 export const EXAMPLE_PARAM = "example";
+export const ACTION_PARAM = "action";
+
+/** What a dataset request opens: a notebook (the default), the Inspect tab, or the 3D globe. */
+export type DatasetAction = "notebook" | "inspect" | "globe";
+const DATASET_ACTIONS: readonly string[] = ["notebook", "inspect", "globe"];
+const validAction = (value: unknown): value is DatasetAction =>
+  typeof value === "string" && DATASET_ACTIONS.includes(value);
 const MAX_ID_LENGTH = 2048;
 const MAX_REQUESTS = 64;
 const MAX_NODES = 20_000;
@@ -21,6 +28,29 @@ export function datasetRequest(href: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** The action of a dataset request (`?action=`); anything unknown opens the notebook. */
+export function actionRequest(href: string): DatasetAction {
+  try {
+    const value = new URL(href).searchParams.get(ACTION_PARAM);
+    return validAction(value) ? value : "notebook";
+  } catch {
+    return "notebook";
+  }
+}
+
+/**
+ * A link that opens *id* with *action* on the page at *href*: its address with nothing but the
+ * request, so a link copied from a page with other parameters opens the same view only.
+ */
+export function datasetLink(href: string, id: string, action: DatasetAction = "notebook"): string {
+  const url = new URL(href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set(DATASET_PARAM, id);
+  if (action !== "notebook") url.searchParams.set(ACTION_PARAM, action);
+  return url.href;
 }
 
 const validExample = (value: unknown): value is string =>
@@ -58,6 +88,7 @@ export function panelRequest(href: string): boolean {
 export function withoutDatasetRequest(href: string): string {
   const url = new URL(href);
   url.searchParams.delete(DATASET_PARAM);
+  url.searchParams.delete(ACTION_PARAM);
   url.searchParams.set(PANEL_PARAM, "data");
   return url.href;
 }
@@ -70,6 +101,12 @@ export function datasetFromMessage(data: unknown): string | null {
   const message = data as { type?: unknown; dataset?: unknown } | null;
   if (!message || message.type !== OPEN_DATASET_MESSAGE) return null;
   return validId(message.dataset) ? message.dataset : null;
+}
+
+/** The action of a `freva-data:open-dataset` message (its `action`); the notebook by default. */
+export function actionFromMessage(data: unknown): DatasetAction {
+  const action = (data as { action?: unknown } | null)?.action;
+  return validAction(action) ? action : "notebook";
 }
 
 const expandable = (node: DatasetTreeNode) =>
