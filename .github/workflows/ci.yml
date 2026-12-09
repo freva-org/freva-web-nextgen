@@ -14,13 +14,48 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Which jobs this run needs (scripts/ci-plan.mjs). A pull request runs the jobs that test the
+  # workspaces it touches, or the workspaces those depend on; pushes to main and manual runs run
+  # everything, which the release gate (require-ci-success.mjs) relies on. Skipped jobs are fine
+  # for the one required check, `CI result`, at the end.
+  changes:
+    name: plan
+    runs-on: ubuntu-latest
+
+    outputs:
+      checks_node: ${{ steps.plan.outputs.checks_node }}
+      auth_gates: ${{ steps.plan.outputs.auth_gates }}
+      browser_gates: ${{ steps.plan.outputs.browser_gates }}
+      browser_python: ${{ steps.plan.outputs.browser_python }}
+      jupyterlab_smoke: ${{ steps.plan.outputs.jupyterlab_smoke }}
+      browser_python_package: ${{ steps.plan.outputs.browser_python_package }}
+      portal_builder: ${{ steps.plan.outputs.portal_builder }}
+      security: ${{ steps.plan.outputs.security }}
+
+    steps:
+      # Depth 2: a pull_request run checks out the merge commit, and its first parent is the base.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Plan the jobs
+        id: plan
+        run: node scripts/ci-plan.mjs
+
+  # Both Node versions on main; the newest one on pull requests.
   ci:
     name: checks (node ${{ matrix.node-version }})
+    needs: changes
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        node-version: [22, 24]
+        node-version: ${{ fromJSON(needs.changes.outputs.checks_node) }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -102,6 +137,8 @@ jobs:
   # src/ in place, so two runs must not share a checkout.
   auth-gates:
     name: auth (bytes & mutations)
+    needs: changes
+    if: needs.changes.outputs.auth_gates == 'true'
     runs-on: ubuntu-latest
 
     env:
@@ -139,7 +176,13 @@ jobs:
   # client says nothing about databrowser layout.
   browser-gates:
     name: playwright (${{ matrix.name }})
+    needs: changes
+    if: contains(needs.changes.outputs.browser_gates, 'true')
     runs-on: ubuntu-latest
+
+    env:
+      # Whether this entry's package is affected (a job-level `if:` cannot see the matrix).
+      NEEDED: ${{ fromJSON(needs.changes.outputs.browser_gates)[matrix.name] }}
 
     strategy:
       fail-fast: false
@@ -159,33 +202,47 @@ jobs:
             engines: chromium
 
     steps:
+      - name: Not needed for this change
+        if: env.NEEDED != 'true'
+        run: echo "::notice::$ENTRY is not affected by this change; its gate is skipped."
+        env:
+          ENTRY: ${{ matrix.name }}
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: env.NEEDED == 'true'
         with:
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: env.NEEDED == 'true'
         with:
           node-version-file: packages/${{ matrix.dir }}/.nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
 
       - name: Install dependencies
+        if: env.NEEDED == 'true'
         run: npm ci
 
       # Build every workspace: the databrowser fixtures load a workspace
       # dependency's dist, and `npm run build -w` does not build dependencies.
       - name: Build
+        if: env.NEEDED == 'true'
         run: npm run build
 
       - name: Install Playwright engines
+        if: env.NEEDED == 'true'
         run: npm exec -w ${{ matrix.pkg }} -- playwright install --with-deps ${{ matrix.engines }}
 
       # Strict: a browser that will not launch is a failure, never a skip.
       - name: Browser gate
+        if: env.NEEDED == 'true'
         run: npm run test:browser:strict -w ${{ matrix.pkg }}
 
   browser-python:
     name: browser-python (${{ matrix.engine }})
+    needs: changes
+    if: needs.changes.outputs.browser_python == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -289,6 +346,8 @@ jobs:
   # 0.20.1 (its minimum), and 4.4.0 with the data panel alone.
   jupyterlab-smoke:
     name: JupyterLab smoke
+    needs: changes
+    if: needs.changes.outputs.jupyterlab_smoke == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -327,6 +386,8 @@ jobs:
   # What a consumer installs, and what it weighs. No browser and no runtime.
   browser-python-package:
     name: browser-python (package)
+    needs: changes
+    if: needs.changes.outputs.browser_python_package == 'true'
     runs-on: ubuntu-latest
 
     env:
@@ -356,6 +417,8 @@ jobs:
 
   portal-builder:
     name: portal-builder
+    needs: changes
+    if: needs.changes.outputs.portal_builder == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -516,8 +579,12 @@ jobs:
   # Security checks live in CI so the release gate (require-ci-success.mjs) covers them.
   security:
     name: security (${{ matrix.check }})
+    needs: changes
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.report-only == true }}
+    env:
+      # Whether this entry's check is needed (a job-level `if:` cannot see the matrix).
+      NEEDED: ${{ fromJSON(needs.changes.outputs.security)[matrix.language || matrix.id] }}
     permissions:
       contents: read
       actions: read
@@ -550,21 +617,22 @@ jobs:
             check: container image
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: env.NEEDED == 'true'
         with:
           persist-credentials: false
           fetch-depth: ${{ matrix.id == 'gitleaks' && '0' || '1' }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: matrix.id == 'npm-audit' || matrix.id == 'stac-audit'
+        if: (matrix.id == 'npm-audit' || matrix.id == 'stac-audit') && env.NEEDED == 'true'
         with:
           node-version: 24
 
       - name: Audit the workspace lockfile
-        if: matrix.id == 'npm-audit'
+        if: matrix.id == 'npm-audit' && env.NEEDED == 'true'
         run: node scripts/audit-gate.mjs
 
       - name: Fetch the pinned STAC Browser lockfile and verify its digest
-        if: matrix.id == 'stac-audit'
+        if: matrix.id == 'stac-audit' && env.NEEDED == 'true'
         run: |
           set -euo pipefail
           PIN=packages/stac-browser/upstream.json
@@ -587,7 +655,7 @@ jobs:
           fi
 
       - name: Audit the STAC Browser lockfile
-        if: matrix.id == 'stac-audit'
+        if: matrix.id == 'stac-audit' && env.NEEDED == 'true'
         working-directory: ${{ runner.temp }}/stac-audit
         run: |
           status=0
@@ -604,36 +672,36 @@ jobs:
           fi
 
       - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
-        if: matrix.id == 'dependency-review' && github.event_name == 'pull_request'
+        if: matrix.id == 'dependency-review' && github.event_name == 'pull_request' && env.NEEDED == 'true'
         with:
           fail-on-severity: high
 
       # Dependabot's runs get a read-only token, so the upload would fail and block the release.
       - uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
-        if: matrix.id == 'codeql' && github.actor != 'dependabot[bot]'
+        if: matrix.id == 'codeql' && github.actor != 'dependabot[bot]' && env.NEEDED == 'true'
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
       - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
-        if: matrix.id == 'codeql' && github.actor != 'dependabot[bot]'
+        if: matrix.id == 'codeql' && github.actor != 'dependabot[bot]' && env.NEEDED == 'true'
         with:
           category: "/language:${{ matrix.language }}"
 
       - name: Cache gitleaks
         id: gitleaks-cache
-        if: matrix.id == 'gitleaks'
+        if: matrix.id == 'gitleaks' && env.NEEDED == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/go/bin/gitleaks
           key: gitleaks-v8.30.1-${{ runner.os }}-${{ runner.arch }}
       # The gitleaks action needs a licence for organisations; the CLI doesn't.
       - name: Install gitleaks
-        if: matrix.id == 'gitleaks' && steps.gitleaks-cache.outputs.cache-hit != 'true'
+        if: matrix.id == 'gitleaks' && steps.gitleaks-cache.outputs.cache-hit != 'true' && env.NEEDED == 'true'
         run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
       # --diff-merges: plain `git log -p` omits what a merge resolution adds.
       - name: Scan the new commits
-        if: matrix.id == 'gitleaks'
+        if: matrix.id == 'gitleaks' && env.NEEDED == 'true'
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -656,13 +724,13 @@ jobs:
           "$(go env GOPATH)/bin/gitleaks" git --no-banner --redact --log-opts="$opts" .
 
       - name: Audit the workflows
-        if: matrix.id == 'zizmor'
+        if: matrix.id == 'zizmor' && env.NEEDED == 'true'
         run: pipx run zizmor==1.31.1 --offline --no-progress --min-severity medium .github/workflows
 
       # Skipped until base-images.lock is committed.
       - name: Are the base images pinned?
         id: lock
-        if: matrix.id == 'container'
+        if: matrix.id == 'container' && env.NEEDED == 'true'
         run: |
           if [ -f container/portal-builder/base-images.lock ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -671,13 +739,43 @@ jobs:
             echo "::notice::container/portal-builder/base-images.lock is not committed yet, so the canonical image cannot be built or scanned. Run container/portal-builder/resolve-base-digests.sh, review and commit the result."
           fi
       - name: Build the image
-        if: matrix.id == 'container' && steps.lock.outputs.present == 'true'
+        if: matrix.id == 'container' && steps.lock.outputs.present == 'true' && env.NEEDED == 'true'
         run: bash container/portal-builder/build.sh ci-scan
       - name: Scan the image
-        if: matrix.id == 'container' && steps.lock.outputs.present == 'true'
+        if: matrix.id == 'container' && steps.lock.outputs.present == 'true' && env.NEEDED == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ghcr.io/freva-org/portal-builder:ci-scan
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+
+  # The one check branch protection requires: every job passed or was not needed. Required checks
+  # on the jobs themselves would wait forever for a job this change skips.
+  result:
+    name: CI result
+    if: always()
+    needs:
+      - changes
+      - ci
+      - changeset-required
+      - auth-gates
+      - browser-gates
+      - browser-python
+      - jupyterlab-smoke
+      - browser-python-package
+      - portal-builder
+      - security
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Every job passed or was not needed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          failed=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")')
+          if [ -n "$failed" ]; then
+            echo "::error::not passed: $failed"
+            exit 1
+          fi
