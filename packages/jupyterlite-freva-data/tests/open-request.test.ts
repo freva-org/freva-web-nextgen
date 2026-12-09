@@ -4,7 +4,10 @@ import type { DatasetTreeNode, DatasetTreeSource } from "@freva-org/dataset-tree
 import {
   OPEN_DATASET_MESSAGE,
   OPEN_EXAMPLE_MESSAGE,
+  actionFromMessage,
+  actionRequest,
   datasetFromMessage,
+  datasetLink,
   datasetRequest,
   exampleFromMessage,
   exampleRequest,
@@ -60,6 +63,52 @@ describe("a request to open a dataset", () => {
     expect(datasetFromMessage({ type: "other", dataset: "s3://eerie/" })).toBeNull();
     expect(datasetFromMessage({ type: OPEN_DATASET_MESSAGE, dataset: 3 })).toBeNull();
     expect(datasetFromMessage(null)).toBeNull();
+  });
+});
+
+describe("the action of a dataset request", () => {
+  const store = encodeURIComponent("s3://eerie/b/x.zarr/");
+
+  it("is read from ?action=, the notebook unless it names another view", () => {
+    expect(actionRequest(`${LAB}?dataset=${store}&action=inspect`)).toBe("inspect");
+    expect(actionRequest(`${LAB}?dataset=${store}&action=globe`)).toBe("globe");
+    expect(actionRequest(`${LAB}?dataset=${store}&action=notebook`)).toBe("notebook");
+    expect(actionRequest(`${LAB}?dataset=${store}`)).toBe("notebook");
+    expect(actionRequest(`${LAB}?dataset=${store}&action=delete`)).toBe("notebook");
+    expect(actionRequest("not a url")).toBe("notebook");
+  });
+
+  it("is dropped from the address with the request", () => {
+    expect(withoutDatasetRequest(`${LAB}?theme=dark&dataset=${store}&action=inspect`)).toBe(
+      `${LAB}?theme=dark&panel=data`,
+    );
+  });
+
+  it("is read from the framing page's message, the notebook by default", () => {
+    const message = { type: OPEN_DATASET_MESSAGE, dataset: "s3://eerie/" };
+    expect(actionFromMessage({ ...message, action: "inspect" })).toBe("inspect");
+    expect(actionFromMessage({ ...message, action: "globe" })).toBe("globe");
+    expect(actionFromMessage(message)).toBe("notebook");
+    expect(actionFromMessage({ ...message, action: 1 })).toBe("notebook");
+    expect(actionFromMessage(null)).toBe("notebook");
+  });
+});
+
+describe("a link to a dataset", () => {
+  it("is the page's address with the request only, and reads back as the same request", () => {
+    const page = `${LAB}?theme=dark&path=notes.ipynb#cell-3`;
+    const link = datasetLink(page, "s3://eerie/b/x.zarr/", "inspect");
+    expect(link).toBe(
+      `${LAB}?dataset=${encodeURIComponent("s3://eerie/b/x.zarr/")}&action=inspect`,
+    );
+    expect(datasetRequest(link)).toBe("s3://eerie/b/x.zarr/");
+    expect(actionRequest(link)).toBe("inspect");
+  });
+
+  it("leaves the action out for the notebook, the default", () => {
+    const link = datasetLink(LAB, "s3://eerie/b/x.zarr/");
+    expect(new URL(link).searchParams.has("action")).toBe(false);
+    expect(actionRequest(link)).toBe("notebook");
   });
 });
 

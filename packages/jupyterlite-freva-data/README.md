@@ -28,7 +28,10 @@ dragging onto a notebook work too. Copy code is in the context menu only.
 
 A request to open a dataset (`lab/index.html?dataset=<id>`, or a `freva-data:open-dataset` message
 from a same-origin framing page, which hears `freva-data-ready` first) selects it and runs **Open
-notebook** once, then drops the parameter from the address so a reload does not repeat it. Only an
+notebook** once, then drops the parameter from the address so a reload does not repeat it.
+`&action=inspect` (or `globe`; the message's `action`) runs Inspect (or View on globe; Inspect
+where the site has no 3D viewer) instead. The Inspect tab's **Copy link** copies such a link to
+the view it shows. Only an
 id found in the panel's own tree is opened (by its branches, or anywhere in a complete snapshot);
 any other is refused with a notice. `?panel=data` (or `freva-data:show-panel`) shows the panel.
 Both widen the left side bar to about a third of the window, as ClimateClaw does, never narrowing
