@@ -1,5 +1,11 @@
 # @freva-org/jupyterlite-freva-data
 
+## 2610.3.0
+
+### Minor Changes
+
+- 44ee059: Dataset requests take an action: `?dataset=<id>&action=inspect` (or `globe`) opens the Inspect tab (or the 3D globe) instead of a notebook, and the Inspect tab has a **Copy link** button for such a link.
+
 ## 2610.2.1
 
 ### Patch Changes

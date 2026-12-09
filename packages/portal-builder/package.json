@@ -1,6 +1,6 @@
 {
   "name": "@freva-org/portal-builder",
-  "version": "2612.2.0",
+  "version": "2612.2.1",
   "description": "FP-001 build-time portal framework: closed YAML in, one immutable static artifact out. Astro compiles the pages; nothing about the site is fetched at runtime.",
   "type": "module",
   "repository": {
@@ -76,7 +76,7 @@
   },
   "license": "BSD-3-Clause",
   "dependencies": {
-    "@freva-org/browser-python": "2610.1.1",
+    "@freva-org/browser-python": "2610.1.2",
     "@freva-org/cosmos-backdrop": "2610.1.0",
     "@freva-org/data-inspector": "2610.1.1",
     "@freva-org/databrowser": "2610.0.1",
@@ -106,8 +106,8 @@
   },
   "peerDependencies": {
     "@freva-org/jupyterlite-climateclaw": "2610.1.1",
-    "@freva-org/jupyterlite-freva-data": "2610.2.1",
-    "@freva-org/jupyterlite-freva-kernel": "2610.2.1",
+    "@freva-org/jupyterlite-freva-data": "2610.3.0",
+    "@freva-org/jupyterlite-freva-kernel": "2610.2.2",
     "playwright": "^1.56.0"
   },
   "peerDependenciesMeta": {
@@ -127,8 +127,8 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@freva-org/jupyterlite-climateclaw": "2610.1.1",
-    "@freva-org/jupyterlite-freva-data": "2610.2.1",
-    "@freva-org/jupyterlite-freva-kernel": "2610.2.1",
+    "@freva-org/jupyterlite-freva-data": "2610.3.0",
+    "@freva-org/jupyterlite-freva-kernel": "2610.2.2",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.12",
     "axe-core": "^4.12.0",

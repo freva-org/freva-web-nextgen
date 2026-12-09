@@ -1,5 +1,11 @@
 # @freva-org/browser-python
 
+## 2610.1.2
+
+### Patch Changes
+
+- 8dc9a24: DOMPurify 3.5.1 (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q).
+
 ## 2610.1.1
 
 ### Patch Changes

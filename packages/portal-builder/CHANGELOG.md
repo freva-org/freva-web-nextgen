@@ -1,5 +1,15 @@
 # @freva-org/portal-builder
 
+## 2612.2.1
+
+### Patch Changes
+
+- Updated dependencies [8dc9a24]
+- Updated dependencies [44ee059]
+  - @freva-org/browser-python@2610.1.2
+  - @freva-org/jupyterlite-freva-data@2610.3.0
+  - @freva-org/jupyterlite-freva-kernel@2610.2.2
+
 ## 2612.2.0
 
 ### Minor Changes
