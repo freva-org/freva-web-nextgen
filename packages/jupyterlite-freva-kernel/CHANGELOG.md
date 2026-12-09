@@ -1,5 +1,12 @@
 # @freva-org/jupyterlite-freva-kernel
 
+## 2610.2.2
+
+### Patch Changes
+
+- Updated dependencies [8dc9a24]
+  - @freva-org/browser-python@2610.1.2
+
 ## 2610.2.1
 
 ### Patch Changes
