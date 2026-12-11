@@ -2,8 +2,8 @@
   "$comment": "The reviewed surface of upstream STAC Browser that the closed portal adapter is permitted to drive, for exactly the pin recorded below. It exists so that upgrading upstream cannot silently change what the adapter means: the pin here must be re-stated, which forces the option list to be re-read. See packages/stac-browser/UPSTREAM.md section 'Upgrading'.",
   "schemaVersion": 1,
   "upstream": {
-    "tag": "v5.1.0",
-    "commit": "c78b78f3434fdd34d4192f7044194dae6a15172d"
+    "tag": "v5.2.1",
+    "commit": "5a0487ee39d4e68bfd4d931712b1a147d34b332e"
   },
   "reviewedOn": "2026-08-18",
   "settable": [

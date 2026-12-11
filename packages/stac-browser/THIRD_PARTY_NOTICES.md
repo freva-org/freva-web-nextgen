@@ -10,8 +10,8 @@ This is not an official Radiant Earth release.
 | ----------------------------- | ------------------------------------------------------------------------------------- |
 | Package                       | `@radiantearth/stac-browser`                                                          |
 | Upstream                      | <https://github.com/radiantearth/stac-browser>                                        |
-| Version                       | `v5.1.0`                                                                              |
-| Commit                        | `c78b78f3434fdd34d4192f7044194dae6a15172d`                                            |
+| Version                       | `v5.2.1`                                                                              |
+| Commit                        | `5a0487ee39d4e68bfd4d931712b1a147d34b332e`                                            |
 | Licence                       | ISC — full text in [`LICENSES/stac-browser-ISC.txt`](./LICENSES/stac-browser-ISC.txt) |
 | Copyright                     | Copyright 2018-2018 Radiant Earth Foundation                                          |
 | Freva source patches retained | none — see [`PATCH_PROVENANCE.md`](./PATCH_PROVENANCE.md)                             |
