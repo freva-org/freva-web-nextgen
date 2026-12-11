@@ -5,8 +5,8 @@
   "recipeVersion": "2609.4.0",
   "name": "@radiantearth/stac-browser",
   "repository": "https://github.com/radiantearth/stac-browser.git",
-  "tag": "v5.1.0",
-  "commit": "c78b78f3434fdd34d4192f7044194dae6a15172d",
+  "tag": "v5.2.1",
+  "commit": "5a0487ee39d4e68bfd4d931712b1a147d34b332e",
   "license": "ISC",
   "licenseFile": "LICENSE",
   "buildMode": "minimal",
@@ -16,7 +16,7 @@
     "catalogTitle": "STAC Browser"
   },
   "lockfile": "package-lock.json",
-  "lockfileDigest": "sha256:65215464a28a0cfc982fd9ef6ce1b087ee10347780d59bbf236a4ff23837b7c2",
+  "lockfileDigest": "sha256:1863a99ca90c905844042be527813678991d1f13fdba28b9844900b27880d7ea",
   "licenseDigest": "sha256:1e8db07d8b22c7259397a6395be7c939bf02b178c601ae4326efa13d929bca86",
   "noticeFile": "THIRD_PARTY_NOTICES.md",
   "toolchain": {
@@ -178,9 +178,9 @@
   },
   "expected": {
     "$comment": "What a verified preparation from these inputs produces. `patchedSourceDigest` is the patch RESULT (patchedTree.files by content) and a GATE: no toolchain changes it. `materialsTreeDigest` is the compiled output and an expectation, not a gate: preparation reports a mismatch with both toolchains, and the portal build verifies the manifest it was given. `recordedWith` is the toolchain both were recorded on. See UPSTREAM.md, 'Reproducibility'.",
-    "materialsTreeDigest": "sha256:ddecc957e44d580c0aa62847f75a5fe2acd5d77556b3106b695fa44ccc363adf",
-    "fileCount": 667,
-    "patchedSourceDigest": "sha256:66cc7f9bf9d3ea060d8efdb8377d9460eaef9cd87ef3e62e8643d8fdcb90ee1b",
-    "recordedWith": "node 24.21.0, npm 11.20.0, linux/x64"
+    "materialsTreeDigest": "sha256:10cc0d836272ec02ac78328c5d89b5240f1a1e0ffe497811d780e520dd8cbfe2",
+    "fileCount": 380,
+    "patchedSourceDigest": "sha256:40cc2af47a20518ec31720ce039b90cd35a57b84a8ded4a6a14a78f5485aae38",
+    "recordedWith": "node 24.22.3, npm 11.19.1, linux/x64"
   }
 }
