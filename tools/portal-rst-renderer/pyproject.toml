@@ -9,7 +9,7 @@ description = "The exact RST helper for the portal-content-v1 rendering profile.
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "BSD-3-Clause" }
-dependencies = ["docutils==0.23"]
+dependencies = ["docutils==0.23.1"]
 
 [project.scripts]
 freva-portal-rst = "freva_portal_rst.__main__:main"
